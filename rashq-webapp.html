@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RASHQ - رَشق</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold:#F5C842;--gold-light:#FFE080;--gold-dark:#C9A227;
+    --bg:#0A0A0F;--bg2:#12121A;--bg3:#1A1A26;
+    --card:#16161F;--card2:#1E1E2E;
+    --accent:#6C63FF;--accent2:#9D4EDD;
+    --text:#E8E8F0;--text2:#8888AA;
+    --green:#22C55E;--red:#EF4444;--orange:#F97316;
+    --border:rgba(245,200,66,.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;padding-bottom:85px}
+  body::before{
+    content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;
+    background:radial-gradient(ellipse at 20% 20%,rgba(108,99,255,.08) 0%,transparent 50%),
+               radial-gradient(ellipse at 80% 80%,rgba(245,200,66,.06) 0%,transparent 50%),
+               radial-gradient(ellipse at 50% 50%,rgba(157,78,221,.04) 0%,transparent 60%);
+    z-index:0;pointer-events:none
+  }
+  .page{display:none;animation:fadeIn .3s ease;position:relative;z-index:1}
+  .page.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  /* HEADER */
+  .header{background:linear-gradient(180deg,var(--bg2) 0%,transparent 100%);padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  .logo{font-family:'Tajawal',sans-serif;font-size:26px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold-light),var(--gold-dark));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px}
+  .user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;border:2px solid var(--gold-dark)}
+
+  /* COIN HERO */
+  .coin-hero{margin:20px 16px;background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:24px;padding:24px;text-align:center;position:relative;overflow:hidden}
+  .coin-hero::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(245,200,66,.15),transparent 70%);border-radius:50%}
+  .coin-icon{font-size:48px;margin-bottom:8px;display:block;animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{filter:drop-shadow(0 0 15px rgba(245,200,66,.4))}50%{filter:drop-shadow(0 0 30px rgba(245,200,66,.8))}}
+  .coin-amount{font-size:42px;font-weight:900;color:var(--gold);line-height:1;font-family:'Tajawal',sans-serif}
+  .coin-label{color:var(--text2);font-size:13px;margin-top:4px}
+  .coin-usd{margin-top:8px;display:inline-block;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:var(--green);padding:4px 12px;border-radius:20px;font-size:13px;font-weight:600}
+
+  /* STATS */
+  .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 16px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;text-align:center}
+  .stat-icon{font-size:24px;margin-bottom:4px}
+  .stat-value{font-size:20px;font-weight:700;color:var(--gold)}
+  .stat-label{font-size:11px;color:var(--text2);margin-top:2px}
+
+  /* ACTIONS */
+  .actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 20px}
+  .action-btn{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:18px;padding:18px 12px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+  .action-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(245,200,66,.06),transparent);opacity:0;transition:opacity .2s}
+  .action-btn:active{transform:scale(.96)}.action-btn:active::before,.action-btn:hover::before{opacity:1}
+  .action-btn .btn-icon{font-size:30px;display:block;margin-bottom:8px}
+  .action-btn .btn-title{font-size:13px;font-weight:700;color:var(--text)}
+  .action-btn .btn-sub{font-size:11px;color:var(--text2);margin-top:2px}
+  .action-btn.mine{border-color:rgba(245,200,66,.4)}.action-btn.mine .btn-icon{filter:drop-shadow(0 0 8px rgba(245,200,66,.6))}
+  .action-btn.ad{border-color:rgba(108,99,255,.4)}
+  .action-btn.withdraw{border-color:rgba(34,197,94,.3)}
+  .action-btn.charge{border-color:rgba(249,115,22,.4)}
+
+  /* TIMER */
+  .mine-timer{background:linear-gradient(135deg,rgba(245,200,66,.1),rgba(245,200,66,.05));border:1px solid rgba(245,200,66,.3);border-radius:14px;padding:12px 16px;margin:0 16px 20px;display:flex;align-items:center;justify-content:space-between}
+  .mine-timer .timer-text{font-size:13px;color:var(--text2)}
+  .mine-timer .timer-val{font-size:18px;font-weight:700;color:var(--gold);font-family:monospace}
+
+  /* PROGRESS */
+  .progress-wrap{margin:0 16px 20px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+  .progress-header{display:flex;justify-content:space-between;margin-bottom:8px}
+  .progress-title{font-size:13px;color:var(--text2)}.progress-val{font-size:13px;font-weight:600;color:var(--accent)}
+  .progress-bar{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .5s ease}
+
+  /* SECTION TITLE */
+  .section-title{font-size:16px;font-weight:700;color:var(--text);margin:0 16px 12px;display:flex;align-items:center;gap:8px}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  /* PLATFORM TABS */
+  .platform-tabs{display:flex;gap:8px;padding:0 16px 16px;overflow-x:auto;scrollbar-width:none}
+  .platform-tabs::-webkit-scrollbar{display:none}
+  .ptab{flex-shrink:0;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text2);transition:all .2s;display:flex;align-items:center;gap:6px}
+  .ptab.active{background:linear-gradient(135deg,var(--gold-dark),var(--gold));border-color:var(--gold);color:#000}
+
+  /* SERVICE CARDS */
+  .service-cards{margin:0 16px;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+  .service-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:space-between}
+  .service-card:active{transform:scale(.98);border-color:rgba(245,200,66,.4)}
+  .service-info{flex:1}
+  .service-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .service-price{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .price-tag{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.25);color:var(--gold);font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+  .min-tag{background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.25);color:#9D8FFF;font-size:11px;padding:3px 8px;border-radius:8px}
+  .service-arrow{color:var(--gold);font-size:20px;margin-right:4px}
+
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);align-items:flex-end;justify-content:center}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:28px 28px 0 0;padding:24px 20px 40px;width:100%;max-width:480px;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal-handle{width:40px;height:4px;background:var(--text2);border-radius:2px;margin:0 auto 20px;opacity:.4}
+  .modal-title{font-size:18px;font-weight:700;text-align:center;margin-bottom:20px;color:var(--gold)}
+
+  /* FORM */
+  .form-group{margin-bottom:16px}
+  .form-label{font-size:13px;color:var(--text2);margin-bottom:6px;display:block}
+  .form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;outline:none;transition:border-color .2s;direction:rtl}
+  .form-input:focus{border-color:var(--gold-dark)}
+  .form-input::placeholder{color:var(--text2)}
+  .form-input.valid{border-color:var(--green)!important}
+  .form-input.invalid{border-color:var(--red)!important}
+
+  /* LINK STATUS */
+  .link-status{display:none;margin-top:7px;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;align-items:center;gap:8px;line-height:1.4}
+  .link-status.checking{display:flex;background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.3);color:var(--gold)}
+  .link-status.valid{display:flex;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+  .link-status.invalid{display:flex;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+  .link-spinner{width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* COST */
+  .cost-display{background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.25);border-radius:14px;padding:14px;text-align:center;margin-bottom:16px}
+  .cost-label{font-size:12px;color:var(--text2);margin-bottom:4px}
+  .cost-val{font-size:28px;font-weight:900;color:var(--gold)}
+  .cost-sub{font-size:12px;color:var(--text2);margin-top:2px}
+
+  /* BUTTONS */
+  .btn-submit{width:100%;border:none;border-radius:14px;padding:15px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#000}
+  .btn-submit:active{transform:scale(.98);opacity:.9}
+  .btn-submit:disabled{opacity:.35;cursor:not-allowed}
+  .btn-cancel{width:100%;background:transparent;border:1px solid var(--border);border-radius:14px;padding:13px;font-family:'Cairo',sans-serif;font-size:14px;color:var(--text2);cursor:pointer;margin-top:10px;transition:all .2s}
+  .btn-cancel:active{background:var(--card)}
+  .btn-tg{width:100%;border:none;border-radius:14px;padding:15px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;background:linear-gradient(135deg,#229ED9,#1A86C8);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+  .btn-tg:active{transform:scale(.98);opacity:.9}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(18,18,26,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:200;padding-bottom:env(safe-area-inset-bottom,0)}
+  .nav-item{flex:1;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:all .2s}
+  .nav-icon{font-size:22px;transition:transform .2s}.nav-label{font-size:10px;color:var(--text2);transition:color .2s}
+  .nav-item.active .nav-icon{transform:translateY(-2px)}.nav-item.active .nav-label{color:var(--gold);font-weight:700}
+
+  /* CHARGE */
+  .charge-redirect-info{margin:16px 16px 0;background:linear-gradient(135deg,rgba(34,158,217,.1),rgba(34,158,217,.05));border:1px solid rgba(34,158,217,.3);border-radius:16px;padding:16px;text-align:center}
+  .charge-redirect-info .cri-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+  .charge-redirect-info .cri-sub{font-size:12px;color:var(--text2);line-height:1.8}
+  .charge-amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 16px}
+  .amount-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s}
+  .amount-card.selected{border-color:var(--gold);background:rgba(245,200,66,.1)}
+  .amount-card:active{transform:scale(.95)}
+  .amount-usd{font-size:18px;font-weight:700;color:var(--gold)}.amount-coins{font-size:11px;color:var(--text2);margin-top:2px}
+  .payment-methods{margin:0 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+  .payment-btn{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s}
+  .payment-btn:active{border-color:var(--gold-dark);transform:scale(.98)}
+  .payment-icon{font-size:26px}.payment-name{font-size:14px;font-weight:600;color:var(--text)}.payment-sub{font-size:12px;color:var(--text2)}
+
+  /* PROFILE */
+  .profile-hero{margin:20px 16px;background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:24px;padding:24px;text-align:center}
+  .profile-avatar{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;border:3px solid var(--gold-dark)}
+  .profile-name{font-size:20px;font-weight:700;color:var(--text)}.profile-id{font-size:12px;color:var(--text2);margin-top:4px}
+  .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 20px}
+  .pstat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 8px;text-align:center}
+  .pstat-val{font-size:16px;font-weight:700;color:var(--gold)}.pstat-label{font-size:11px;color:var(--text2);margin-top:2px}
+  .menu-list{margin:0 16px;display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+  .menu-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .2s}
+  .menu-item:active{border-color:var(--gold-dark)}
+  .menu-left{display:flex;align-items:center;gap:12px}.menu-icon{font-size:20px}.menu-text{font-size:14px;font-weight:600;color:var(--text)}.menu-arrow{color:var(--text2);font-size:18px}
+
+  /* WITHDRAW */
+  .coming-soon{margin:0 16px 20px;background:rgba(108,99,255,.08);border:1px dashed rgba(108,99,255,.3);border-radius:16px;padding:20px;text-align:center}
+  .coming-soon .cs-icon{font-size:36px;margin-bottom:8px}.coming-soon .cs-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}.coming-soon .cs-desc{font-size:13px;color:var(--text2);line-height:1.7}
+
+  /* TOAST */
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px 20px;font-size:13px;font-weight:600;color:var(--text);z-index:9999;transition:transform .3s ease;white-space:nowrap;display:flex;align-items:center;gap:8px;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.success{border-color:rgba(34,197,94,.5)}.toast.error{border-color:rgba(239,68,68,.5)}.toast.warn{border-color:rgba(245,200,66,.5)}
+
+  /* STEP INDICATOR */
+  .step-indicator{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px}
+  .step-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--border);color:var(--text2);transition:all .3s}
+  .step-dot.active{border-color:var(--gold);background:rgba(245,200,66,.15);color:var(--gold)}.step-dot.done{border-color:var(--green);background:rgba(34,197,94,.15);color:var(--green)}
+  .step-line{flex:1;height:2px;background:var(--border);max-width:40px;transition:background .3s}.step-line.done{background:var(--green)}
+
+  /* INLINE ERROR */
+  .field-error{display:none;margin-top:5px;font-size:12px;color:var(--red);padding:6px 10px;background:rgba(239,68,68,.07);border-radius:8px}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════ HOME ═══════════════════ -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="logo">⚡ RASHQ</div>
+    <div class="user-avatar" id="avatarText">U</div>
+  </div>
+  <div class="coin-hero">
+    <span class="coin-icon">🪙</span>
+    <div class="coin-amount" id="coinDisplay">0</div>
+    <div class="coin-label">رَشق كوين</div>
+    <div class="coin-usd" id="usdDisplay">≈ $0.0000</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-icon">⛏️</div><div class="stat-value">50</div><div class="stat-label">عملة/تعدين</div></div>
+    <div class="stat-card"><div class="stat-icon">📺</div><div class="stat-value" id="adsRemaining">1000</div><div class="stat-label">إعلان متبقي</div></div>
+  </div>
+  <div class="mine-timer">
+    <div>
+      <div class="timer-text">⏱️ التعدين القادم</div>
+      <div class="timer-val" id="mineTimer">جاهز!</div>
+    </div>
+    <span style="font-size:22px">⛏️</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-title">إعلانات اليوم</span>
+      <span class="progress-val"><span id="adsWatched">0</span> / 1000</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="adProgress" style="width:0%"></div></div>
+  </div>
+  <div class="section-title">⚡ الإجراءات السريعة</div>
+  <div class="actions-grid">
+    <div class="action-btn mine" onclick="tryMine()"><span class="btn-icon">⛏️</span><div class="btn-title">تعدين</div><div class="btn-sub">+50 عملة/يوم</div></div>
+    <div class="action-btn ad" onclick="watchAd()"><span class="btn-icon">📺</span><div class="btn-title">إعلان</div><div class="btn-sub">+5 عملة/مشاهدة</div></div>
+    <div class="action-btn withdraw" onclick="switchPage('withdraw')"><span class="btn-icon">💸</span><div class="btn-title">سحب</div><div class="btn-sub">تحويل رصيد</div></div>
+    <div class="action-btn charge" onclick="switchPage('charge')"><span class="btn-icon">⚡</span><div class="btn-title">شحن</div><div class="btn-sub">شراء عملات</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SERVICES ═══════════════════ -->
+<div class="page" id="page-services">
+  <div class="header"><div class="logo">🛒 الخدمات</div></div>
+  <div class="platform-tabs" id="platformTabs">
+    <div class="ptab active" onclick="filterPlatform('tiktok',this)">🎵 تيك توك</div>
+    <div class="ptab" onclick="filterPlatform('telegram',this)">✈️ تليجرام</div>
+    <div class="ptab" onclick="filterPlatform('facebook',this)">👥 فيسبوك</div>
+  </div>
+  <div class="service-cards" id="serviceCards"></div>
+</div>
+
+<!-- ═══════════════════ CHARGE ═══════════════════ -->
+<div class="page" id="page-charge">
+  <div class="header"><div class="logo">⚡ شحن عملات</div></div>
+  <div class="charge-redirect-info">
+    <div class="cri-title">📩 كيف يعمل الشحن؟</div>
+    <div class="cri-sub">اختر المبلغ وطريقة الدفع ← سيتم نقلك مباشرة لحساب المطور<br><strong style="color:var(--gold)">@alishahyd</strong> مع تفاصيل الطلب جاهزة تلقائياً</div>
+  </div>
+  <div class="section-title" style="margin-top:20px">اختر المبلغ</div>
+  <div class="charge-amounts" id="chargeAmounts"></div>
+  <div class="section-title">طريقة الدفع</div>
+  <div class="payment-methods">
+    <div class="payment-btn" onclick="selectPayment('اسياسيل','📱')">
+      <div class="payment-icon">📱</div>
+      <div><div class="payment-name">رصيد اسياسيل</div><div class="payment-sub">شحن مباشر عبر الرقم</div></div>
+    </div>
+    <div class="payment-btn" onclick="selectPayment('زين كاش','💳')">
+      <div class="payment-icon">💳</div>
+      <div><div class="payment-name">زين كاش</div><div class="payment-sub">المحفظة الإلكترونية</div></div>
+    </div>
+    <div class="payment-btn" onclick="selectPayment('بايننس','🔶')">
+      <div class="payment-icon">🔶</div>
+      <div><div class="payment-name">Binance Pay</div><div class="payment-sub">USDT / BNB / عملات رقمية</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ WITHDRAW ═══════════════════ -->
+<div class="page" id="page-withdraw">
+  <div class="header"><div class="logo">💸 سحب الرصيد</div></div>
+  <div style="margin-top:16px">
+    <div class="coming-soon">
+      <div class="cs-icon">🔜</div>
+      <div class="cs-title">سيتم تفعيله قريباً</div>
+      <div class="cs-desc">اسياسيل &nbsp;|&nbsp; زين العراق &nbsp;|&nbsp; بايننس &nbsp;|&nbsp; زين كاش</div>
+    </div>
+    <div class="section-title">معدل التحويل</div>
+    <div style="margin:0 16px 16px;display:grid;gap:10px">
+      <div class="stat-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px"><span style="font-size:13px;color:var(--text2)">رصيدك الحالي</span><span style="font-size:16px;font-weight:700;color:var(--gold)" id="withdrawCoins">0 عملة</span></div>
+      <div class="stat-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px"><span style="font-size:13px;color:var(--text2)">القيمة بالدولار</span><span style="font-size:16px;font-weight:700;color:var(--green)" id="withdrawUSD">$0.0000</span></div>
+      <div class="stat-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px"><span style="font-size:13px;color:var(--text2)">سعر العملة</span><span style="font-size:14px;color:var(--text)">1 عملة = $0.0001</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ PROFILE ═══════════════════ -->
+<div class="page" id="page-profile">
+  <div class="header"><div class="logo">👤 حسابي</div></div>
+  <div class="profile-hero">
+    <div class="profile-avatar" id="profileAvatar">U</div>
+    <div class="profile-name" id="profileName">مستخدم</div>
+    <div class="profile-id" id="profileId">ID: ---</div>
+  </div>
+  <div class="profile-stats">
+    <div class="pstat"><div class="pstat-val" id="pCoins">0</div><div class="pstat-label">عملة</div></div>
+    <div class="pstat"><div class="pstat-val" id="pOrders">0</div><div class="pstat-label">طلب</div></div>
+    <div class="pstat"><div class="pstat-val" id="pAds">0</div><div class="pstat-label">إعلان</div></div>
+  </div>
+  <div class="section-title">القائمة</div>
+  <div class="menu-list">
+    <div class="menu-item" onclick="switchPage('charge')"><div class="menu-left"><span class="menu-icon">⚡</span><span class="menu-text">شحن عملات</span></div><span class="menu-arrow">‹</span></div>
+    <div class="menu-item" onclick="switchPage('withdraw')"><div class="menu-left"><span class="menu-icon">💸</span><span class="menu-text">سحب الرصيد</span></div><span class="menu-arrow">‹</span></div>
+    <div class="menu-item" onclick="switchPage('services')"><div class="menu-left"><span class="menu-icon">🛒</span><span class="menu-text">طلب خدمة</span></div><span class="menu-arrow">‹</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ BOTTOM NAV ═══════════════════ -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchPage('home')" id="nav-home"><div class="nav-icon">🏠</div><div class="nav-label">الرئيسية</div></div>
+  <div class="nav-item" onclick="switchPage('services')" id="nav-services"><div class="nav-icon">🛒</div><div class="nav-label">الخدمات</div></div>
+  <div class="nav-item" onclick="switchPage('charge')" id="nav-charge"><div class="nav-icon">⚡</div><div class="nav-label">شحن</div></div>
+  <div class="nav-item" onclick="switchPage('withdraw')" id="nav-withdraw"><div class="nav-icon">💸</div><div class="nav-label">سحب</div></div>
+  <div class="nav-item" onclick="switchPage('profile')" id="nav-profile"><div class="nav-icon">👤</div><div class="nav-label">حسابي</div></div>
+</div>
+
+<!-- ═══════════════════ ORDER MODAL ═══════════════════ -->
+<div class="modal-overlay" id="orderModal" onclick="if(event.target===this)closeOrderModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">طلب خدمة</div>
+
+    <div class="form-group">
+      <label class="form-label">الكمية (<span id="qtyUnitLabel">وحدة</span>)</label>
+      <input class="form-input" type="number" id="orderQty" placeholder="" oninput="calcCost()" min="0">
+      <div class="field-error" id="qtyError"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" id="linkLabel">الرابط</label>
+      <input class="form-input" type="url" id="orderLink" placeholder="https://..." oninput="onLinkInput()" dir="ltr">
+      <div class="link-status" id="linkStatus">
+        <span class="link-spinner" id="linkSpinner" style="display:none"></span>
+        <span id="linkStatusText"></span>
+      </div>
+    </div>
+
+    <div class="cost-display">
+      <div class="cost-label">التكلفة الإجمالية</div>
+      <div class="cost-val" id="costVal">0</div>
+      <div class="cost-sub">عملة رَشق — رصيدك: <span id="balanceInModal">0</span> عملة</div>
+    </div>
+
+    <div class="field-error" id="insufficientWarn" style="text-align:center">
+      ⚠️ رصيدك غير كافٍ — تحتاج <span id="shortfall">0</span> عملة إضافية
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="submitOrder()" disabled>✅ تأكيد الطلب</button>
+    <button class="btn-cancel" onclick="closeOrderModal()">إلغاء</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ CHARGE MODAL ═══════════════════ -->
+<div class="modal-overlay" id="chargeModal" onclick="if(event.target===this)closeChargeModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚡ تأكيد طلب الشحن</div>
+
+    <div class="step-indicator">
+      <div class="step-dot done">✓</div>
+      <div class="step-line done"></div>
+      <div class="step-dot done">✓</div>
+      <div class="step-line"></div>
+      <div class="step-dot active">3</div>
+    </div>
+
+    <div class="cost-display">
+      <div class="cost-label">ستحصل على</div>
+      <div class="cost-val" id="chargeCoinsVal">0</div>
+      <div class="cost-sub" id="chargeUSDVal">مقابل $0</div>
+    </div>
+
+    <div style="background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;font-size:13px;line-height:2.1;text-align:center">
+      <span style="color:var(--text2)">طريقة الدفع: </span><strong id="chargeMethodDisplay" style="color:var(--text)">-</strong><br>
+      <span style="color:var(--text2)">المستخدم: </span><strong id="chargeUserDisplay" style="color:var(--gold)">-</strong><br>
+      <span style="color:var(--text2)">رقم الطلب: </span><code id="chargeOrderId" style="color:var(--accent);font-size:12px;background:var(--bg3);padding:2px 8px;border-radius:6px">-</code>
+    </div>
+
+    <div style="background:rgba(34,158,217,.08);border:1px solid rgba(34,158,217,.25);border-radius:12px;padding:12px;margin-bottom:16px;font-size:12px;color:#8BD3F0;text-align:center;line-height:1.8">
+      📩 سيتم نقلك لمحادثة <strong style="color:#fff">@alishahyd</strong><br>
+      أرسل رقم الطلب وأكمل الدفع معه مباشرةً
+    </div>
+
+    <a id="chargeRedirectBtn" class="btn-tg" href="#" onclick="handleChargeRedirect(event)">
+      <span style="font-size:20px">✈️</span>
+      <span>انتقل لـ @alishahyd الآن</span>
+    </a>
+    <button class="btn-cancel" onclick="closeChargeModal()">إلغاء</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+<script>
+/* ─── CONFIG ─── */
+const BOT_TOKEN  = 'YOUR_BOT_TOKEN_HERE';  // ← ضع توكن البوت هنا
+const ADMIN_ID   = '7478143009';           // ← ضع ID حسابك
+const ADMIN_USER = 'alishahyd';
+
+/* ─── LINK PATTERNS ─── */
+const LP = {
+  tt1:{ // متابعين تيك توك → رابط حساب
+    re:[/^https?:\/\/(www\.)?tiktok\.com\/@[\w.]+\/?(\?.*)?$/i,/^https?:\/\/vm\.tiktok\.com\/\w+\/?$/i],
+    hint:'مثال: https://www.tiktok.com/@username', name:'TikTok'
+  },
+  tt2:{ // مشاهدات / لايكات تيك توك → رابط فيديو
+    re:[/^https?:\/\/(www\.)?tiktok\.com\/@[\w.]+\/video\/\d+/i,/^https?:\/\/vm\.tiktok\.com\/\w+\/?$/i,/^https?:\/\/vt\.tiktok\.com\/\w+\/?$/i],
+    hint:'مثال: https://www.tiktok.com/@username/video/12345', name:'TikTok'
+  },
+  tt3:{ re:null }, // same as tt2
+  tg1:{ // قناة/مجموعة تليجرام
+    re:[/^https?:\/\/(www\.)?t\.me\/[\w+]+\/?(\?.*)?$/i,/^https?:\/\/telegram\.me\/[\w+]+\/?$/i],
+    hint:'مثال: https://t.me/channelname', name:'Telegram'
+  },
+  tg2:{ // منشور تليجرام
+    re:[/^https?:\/\/(www\.)?t\.me\/[\w+]+\/\d+\/?(\?.*)?$/i],
+    hint:'مثال: https://t.me/channelname/123', name:'Telegram'
+  },
+  tg3:{ re:null }, // same as tg2
+  fb1:{ // صفحة فيسبوك
+    re:[/^https?:\/\/(www\.)?facebook\.com\/[\w.\-]+\/?(\?.*)?$/i,/^https?:\/\/(www\.)?fb\.com\/[\w.\-]+\/?$/i,/^https?:\/\/(www\.)?facebook\.com\/profile\.php\?id=\d+/i],
+    hint:'مثال: https://www.facebook.com/pagename', name:'Facebook'
+  },
+  fb2:{ // منشور فيسبوك
+    re:[/^https?:\/\/(www\.)?facebook\.com\/[\w.\-]+(\/posts\/|\/videos\/|\/photos\/)[\w.%]+/i,/^https?:\/\/(www\.)?facebook\.com\/photo(\?|\/)[\w.=?&%]+/i,/^https?:\/\/(www\.)?facebook\.com\/watch\/?\?v=\d+/i,/^https?:\/\/(www\.)?facebook\.com\/reel\/\d+/i,/^https?:\/\/(www\.)?fb\.watch\/\w+\/?$/i],
+    hint:'مثال: https://www.facebook.com/page/posts/123456789', name:'Facebook'
+  },
+};
+// Alias
+LP.tt3 = {...LP.tt2};
+LP.tg3 = {...LP.tg2};
+
+/* Platform domain detection (for "wrong platform" error) */
+const PLATFORM_DOMAINS = {
+  TikTok:   ['tiktok.com','vm.tiktok','vt.tiktok'],
+  Telegram: ['t.me','telegram.me','telegram.org'],
+  Facebook: ['facebook.com','fb.com','fb.watch'],
+};
+
+/* ─── SERVICES DATA ─── */
+const SERVICES = [
+  {id:'tt1',platform:'tiktok',  name:'متابعين تيك توك',     pricePerK:10000,min:500, unit:'متابع',  linkLabel:'رابط حسابك على تيك توك',     icon:'👤'},
+  {id:'tt2',platform:'tiktok',  name:'مشاهدات تيك توك',     pricePerK:500,  min:1000,unit:'مشاهدة', linkLabel:'رابط الفيديو على تيك توك',    icon:'👁️'},
+  {id:'tt3',platform:'tiktok',  name:'لايكات تيك توك',      pricePerK:3000, min:500, unit:'لايك',   linkLabel:'رابط الفيديو على تيك توك',    icon:'❤️'},
+  {id:'tg1',platform:'telegram',name:'مشتركين قناة/مجموعة', pricePerK:10000,min:100, unit:'مشترك',  linkLabel:'رابط القناة أو المجموعة',     icon:'📢'},
+  {id:'tg2',platform:'telegram',name:'مشاهدات تليجرام',     pricePerK:400,  min:1000,unit:'مشاهدة', linkLabel:'رابط المنشور على تليجرام',    icon:'👁️'},
+  {id:'tg3',platform:'telegram',name:'تفاعلات تليجرام',     pricePerK:500,  min:100, unit:'تفاعل',  linkLabel:'رابط المنشور على تليجرام',    icon:'🔥'},
+  {id:'fb1',platform:'facebook',name:'متابعين بيج فيسبوك',  pricePerK:5000, min:500, unit:'متابع',  linkLabel:'رابط صفحة الفيسبوك',          icon:'👥'},
+  {id:'fb2',platform:'facebook',name:'لايكات فيسبوك',       pricePerK:4000, min:500, unit:'لايك',   linkLabel:'رابط المنشور / الفيديو',      icon:'👍'},
+];
+
+/* ─── STATE ─── */
+const S = {
+  coins:          +localStorage.getItem('rq_coins')   || 0,
+  adsWatched:     +localStorage.getItem('rq_ads')     || 0,
+  lastMine:       +localStorage.getItem('rq_mine')    || 0,
+  lastAdReset:    +localStorage.getItem('rq_adReset') || 0,
+  orders:         +localStorage.getItem('rq_orders')  || 0,
+  totalAds:       +localStorage.getItem('rq_totalAds')|| 0,
+  username:'', firstName:'', userId:''
+};
+
+let curPlatform   = 'tiktok';
+let selService    = null;
+let selAmount     = 0;
+let selPayment    = '';
+let linkOK        = false;
+let linkTimer     = null;
+let mineInterval  = null;
+
+/* ─── INIT ─── */
+function init(){
+  if(window.Telegram?.WebApp){
+    const tg=window.Telegram.WebApp; tg.ready(); tg.expand();
+    if(tg.initDataUnsafe?.user){
+      const u=tg.initDataUnsafe.user;
+      S.firstName=u.first_name||''; S.username=u.username||''; S.userId=String(u.id||'');
+    }
+  }
+  checkAdReset(); updateUI(); renderServices(); renderChargeAmounts(); startMineTimer();
+  const ini=(S.firstName||S.username||'U')[0].toUpperCase();
+  document.getElementById('avatarText').textContent=ini;
+  document.getElementById('profileAvatar').textContent=ini;
+  document.getElementById('profileName').textContent=S.firstName||S.username||'مستخدم';
+  document.getElementById('profileId').textContent='ID: '+(S.userId||'---');
+}
+
+function checkAdReset(){
+  const now=Date.now();
+  if(now-S.lastAdReset>=86400000){S.adsWatched=0;S.lastAdReset=now;sv('rq_ads',0);sv('rq_adReset',now);}
+}
+
+function updateUI(){
+  $('coinDisplay').textContent=S.coins.toLocaleString('ar-EG');
+  $('usdDisplay').textContent='≈ $'+(S.coins*0.0001).toFixed(4);
+  $('adsRemaining').textContent=1000-S.adsWatched;
+  $('adsWatched').textContent=S.adsWatched;
+  $('adProgress').style.width=(S.adsWatched/10)+'%';
+  $('pCoins').textContent=S.coins.toLocaleString();
+  $('pOrders').textContent=S.orders;
+  $('pAds').textContent=S.totalAds;
+  $('withdrawCoins').textContent=S.coins.toLocaleString()+' عملة';
+  $('withdrawUSD').textContent='$'+(S.coins*0.0001).toFixed(4);
+  $('balanceInModal').textContent=S.coins.toLocaleString();
+}
+
+function sv(k,v){localStorage.setItem(k,v);}
+function saveAll(){sv('rq_coins',S.coins);sv('rq_ads',S.adsWatched);sv('rq_mine',S.lastMine);sv('rq_adReset',S.lastAdReset);sv('rq_orders',S.orders);sv('rq_totalAds',S.totalAds);}
+function $(id){return document.getElementById(id);}
+
+/* ─── MINE ─── */
+function startMineTimer(){
+  if(mineInterval)clearInterval(mineInterval);
+  mineInterval=setInterval(updateMineTimer,1000); updateMineTimer();
+}
+function updateMineTimer(){
+  const rem=Math.max(0,86400000-(Date.now()-S.lastMine));
+  if(rem===0||S.lastMine===0){$('mineTimer').textContent='✅ جاهز للتعدين!';return;}
+  const h=Math.floor(rem/3600000),m=Math.floor((rem%3600000)/60000),s=Math.floor((rem%60000)/1000);
+  $('mineTimer').textContent=pad(h)+':'+pad(m)+':'+pad(s);
+}
+function pad(n){return String(n).padStart(2,'0');}
+function tryMine(){
+  const now=Date.now();
+  if(S.lastMine!==0&&now-S.lastMine<86400000){
+    const rem=86400000-(now-S.lastMine);
+    showToast('⏳ انتظر '+pad(Math.floor(rem/3600000))+'س '+pad(Math.floor((rem%3600000)/60000))+'د','error');return;
+  }
+  S.coins+=50;S.lastMine=now;saveAll();updateUI();
+  showToast('⛏️ تم التعدين! +50 عملة 🎉','success');
+}
+
+/* ─── ADS ─── */
+function watchAd(){
+  if(S.adsWatched>=1000){showToast('🚫 وصلت الحد اليومي (1000 إعلان)','error');return;}
+  showToast('📺 جاري تحميل الإعلان...','warn');
+  setTimeout(()=>{S.coins+=5;S.adsWatched++;S.totalAds++;saveAll();updateUI();showToast('✅ +5 عملة من مشاهدة الإعلان!','success');},2500);
+}
+
+/* ─── NAV ─── */
+function switchPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  $('page-'+page).classList.add('active');
+  const nav=$('nav-'+page);if(nav)nav.classList.add('active');
+  updateUI();
+}
+
+/* ─── SERVICES ─── */
+function filterPlatform(p,tab){
+  curPlatform=p;
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active'); renderServices();
+}
+function renderServices(){
+  $('serviceCards').innerHTML=SERVICES.filter(s=>s.platform===curPlatform).map(s=>`
+    <div class="service-card" onclick="openOrder('${s.id}')">
+      <div class="service-info">
+        <div class="service-name">${s.icon} ${s.name}</div>
+        <div class="service-price">
+          <span class="price-tag">كل 1000 = ${s.pricePerK.toLocaleString()} عملة</span>
+          <span class="min-tag">أدنى: ${s.min.toLocaleString()} ${s.unit}</span>
+        </div>
+      </div>
+      <div class="service-arrow">›</div>
+    </div>`).join('');
+}
+
+/* ─── OPEN ORDER MODAL ─── */
+function openOrder(id){
+  selService=SERVICES.find(s=>s.id===id); linkOK=false;
+  $('modalTitle').textContent=selService.icon+' '+selService.name;
+  $('linkLabel').textContent=selService.linkLabel;
+  $('qtyUnitLabel').textContent=selService.unit;
+  $('orderQty').value='';
+  $('orderQty').placeholder='الحد الأدنى: '+selService.min.toLocaleString()+' '+selService.unit;
+  $('orderLink').value=''; $('orderLink').className='form-input';
+  $('linkStatus').className='link-status';
+  $('costVal').textContent='0';
+  $('insufficientWarn').style.display='none';
+  $('qtyError').style.display='none';
+  $('submitBtn').disabled=true;
+  const rule=LP[selService.id];
+  if(rule&&rule.hint)$('orderLink').placeholder=rule.hint;
+  $('orderModal').classList.add('show');
+}
+
+/* ─── CALC COST ─── */
+function calcCost(){
+  if(!selService)return;
+  const qty=+$('orderQty').value||0;
+  const cost=Math.ceil((qty/1000)*selService.pricePerK);
+  $('costVal').textContent=cost.toLocaleString();
+  const qe=$('qtyError');
+  if(qty>0&&qty<selService.min){
+    qe.textContent='⚠️ الحد الأدنى '+selService.min.toLocaleString()+' '+selService.unit;
+    qe.style.display='block';
+  } else { qe.style.display='none'; }
+  const iw=$('insufficientWarn');
+  if(cost>S.coins&&cost>0){
+    iw.style.display='block';
+    $('shortfall').textContent=(cost-S.coins).toLocaleString();
+  } else { iw.style.display='none'; }
+  refreshSubmit();
+}
+
+/* ─── LINK VALIDATION ─── */
+function onLinkInput(){
+  linkOK=false; refreshSubmit();
+  clearTimeout(linkTimer);
+  const v=$('orderLink').value.trim();
+  if(!v){setLS('','');$('orderLink').className='form-input';return;}
+  setLS('checking','');
+  linkTimer=setTimeout(()=>validateLink(v),600);
+}
+
+function validateLink(url){
+  if(!selService)return;
+  const rule=LP[selService.id];
+  if(!rule||!rule.re){
+    // no pattern rule — accept any URL
+    linkOK=isURL(url);
+    if(linkOK){setLS('valid','✅ رابط صالح');$('orderLink').className='form-input valid';}
+    else{setLS('invalid','❌ الرابط غير صحيح');$('orderLink').className='form-input invalid';}
+    refreshSubmit(); return;
+  }
+  const matched=rule.re.some(r=>r.test(url));
+  if(matched){
+    linkOK=true; setLS('valid','✅ رابط '+rule.name+' صحيح'); $('orderLink').className='form-input valid';
+  } else {
+    linkOK=false; $('orderLink').className='form-input invalid';
+    // Detect wrong platform
+    const wrongFor=wrongPlatformOf(url,rule.name);
+    if(wrongFor){ setLS('invalid','❌ هذا رابط '+wrongFor+' — المطلوب: '+rule.name); }
+    else if(!isURL(url)){ setLS('invalid','❌ يرجى إدخال رابط صحيح'); }
+    else{ setLS('invalid','❌ صيغة غير مدعومة — '+rule.hint); }
+  }
+  refreshSubmit();
+}
+
+function isURL(s){try{new URL(s);return true;}catch{return false;}}
+
+function wrongPlatformOf(url,expected){
+  const lo=url.toLowerCase();
+  for(const[name,domains]of Object.entries(PLATFORM_DOMAINS)){
+    if(name!==expected&&domains.some(d=>lo.includes(d)))return name;
+  }
+  return null;
+}
+
+function setLS(type,text){
+  const el=$('linkStatus'), sp=$('linkSpinner'), tx=$('linkStatusText');
+  el.className='link-status '+(type||'');
+  tx.textContent=text;
+  sp.style.display=type==='checking'?'block':'none';
+}
+
+function refreshSubmit(){
+  if(!selService)return;
+  const qty=+$('orderQty').value||0;
+  const cost=Math.ceil((qty/1000)*selService.pricePerK);
+  $('submitBtn').disabled=!(qty>=selService.min&&linkOK&&cost<=S.coins&&cost>0);
+}
+
+/* ─── SUBMIT ORDER ─── */
+async function submitOrder(){
+  if(!selService)return;
+  const qty=+$('orderQty').value||0;
+  const link=$('orderLink').value.trim();
+  const cost=Math.ceil((qty/1000)*selService.pricePerK);
+  if(!linkOK){showToast('⚠️ تحقق من صحة الرابط أولاً','error');return;}
+  if(qty<selService.min){showToast('⚠️ الكمية أقل من الحد الأدنى','error');return;}
+  if(cost>S.coins){showToast('💰 رصيدك غير كافٍ','error');return;}
+  S.coins-=cost; S.orders++; saveAll(); updateUI();
+  const oid='RQ-'+Date.now().toString(36).toUpperCase();
+  const msg='🔔 <b>طلب جديد — '+oid+'</b>\n\n'+
+    '👤 المستخدم: '+S.firstName+' (@'+S.username+') — ID: '+S.userId+'\n'+
+    '📦 الخدمة: '+selService.icon+' '+selService.name+'\n'+
+    '🔢 الكمية: '+qty.toLocaleString()+' '+selService.unit+'\n'+
+    '🔗 الرابط: '+link+'\n'+
+    '💰 التكلفة: '+cost.toLocaleString()+' عملة\n'+
+    '💼 الرصيد المتبقي: '+S.coins.toLocaleString()+' عملة\n'+
+    '⏰ '+new Date().toLocaleString('ar-IQ');
+  await sendTG(msg);
+  closeOrderModal();
+  showToast('✅ تم إرسال طلبك! رقم: '+oid,'success');
+}
+
+/* ─── CHARGE ─── */
+function renderChargeAmounts(){
+  $('chargeAmounts').innerHTML=[1,2,5,10,20,30,50].map(a=>`
+    <div class="amount-card" onclick="selectAmount(${a},this)">
+      <div class="amount-usd">$${a}</div>
+      <div class="amount-coins">${(a*10000).toLocaleString()} عملة</div>
+    </div>`).join('');
+}
+function selectAmount(a,el){
+  document.querySelectorAll('.amount-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected'); selAmount=a;
+}
+function selectPayment(method,icon){
+  if(!selAmount){showToast('⚠️ اختر المبلغ أولاً','error');return;}
+  selPayment=method;
+  const oid='CRG-'+Date.now().toString(36).toUpperCase();
+  $('chargeCoinsVal').textContent=(selAmount*10000).toLocaleString();
+  $('chargeUSDVal').textContent='مقابل $'+selAmount;
+  $('chargeMethodDisplay').textContent=icon+' '+method;
+  $('chargeUserDisplay').textContent=S.firstName||S.username||'مستخدم';
+  $('chargeOrderId').textContent=oid;
+  // Build pre-filled Telegram message
+  const msg=
+    'مرحباً، أريد شحن رصيد 🎮\n\n'+
+    '📋 رقم الطلب: '+oid+'\n'+
+    '💵 المبلغ: $'+selAmount+'\n'+
+    '🪙 العملات: '+(selAmount*10000).toLocaleString()+' عملة\n'+
+    '💳 طريقة الدفع: '+method+'\n'+
+    '👤 الاسم: '+(S.firstName||S.username||'-')+'\n'+
+    '🆔 المعرف: '+(S.userId||'-');
+  $('chargeRedirectBtn').dataset.msg=msg;
+  $('chargeModal').classList.add('show');
+}
+
+function handleChargeRedirect(e){
+  e.preventDefault();
+  const msg=$('chargeRedirectBtn').dataset.msg||'';
+  const encoded=encodeURIComponent(msg);
+  const url='https://t.me/'+ADMIN_USER+'?text='+encoded;
+  if(window.Telegram?.WebApp?.openTelegramLink){
+    window.Telegram.WebApp.openTelegramLink(url);
+  } else {
+    window.open(url,'_blank');
+  }
+  closeChargeModal();
+  showToast('📩 تم فتح محادثة @alishahyd!','success');
+}
+
+/* ─── TELEGRAM BOT ─── */
+async function sendTG(html){
+  try{
+    await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:ADMIN_ID,text:html,parse_mode:'HTML'})
+    });
+  }catch(e){console.warn('TG notify failed',e);}
+}
+
+/* ─── MODALS ─── */
+function closeOrderModal(){$('orderModal').classList.remove('show');}
+function closeChargeModal(){$('chargeModal').classList.remove('show');}
+
+/* ─── TOAST ─── */
+let tTimer=null;
+function showToast(msg,type=''){
+  const el=$('toast');
+  el.textContent=msg; el.className='toast '+(type||'')+' show';
+  if(tTimer)clearTimeout(tTimer);
+  tTimer=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+/* ─── START ─── */
+init();
+</script>
+</body>
+</html>
